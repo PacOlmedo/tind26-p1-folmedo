@@ -68,19 +68,19 @@ body{
 .navegacion-principal a{
   color:var(--blanco);
   text-decoration:none;
-  font-size:14px;
-  opacity:.95;
+  font-size:18px;
+  opacity:1;
 }
 
 .navegacion-principal a:hover{
-  opacity:1;
+  opacity:1.2;
   text-decoration:underline;
 }
 
 .formulario-busqueda{
   display:flex;
   align-items:center;
-  gap:8px;
+  gap:10x;
 }
 
 .formulario-busqueda input{
@@ -106,27 +106,27 @@ body{
 }
 
 .formulario-busqueda button:hover{
-  filter:brightness(1.05);
+  filter:brightness(1.5);
 }
 
 /* HERO */
 .seccion-destacada{
   padding:42px 0 26px;
   display:grid;
-  grid-template-columns: 1.1fr .9fr;
-  gap:28px;
+  grid-template-columns: 1.2fr 1fr;
+  gap:30px;
   align-items:start;
 }
 
 .texto-destacado h2{
   margin:0 0 10px;
-  font-size:44px;
-  line-height:1.05;
-  font-weight:900;
+  font-size:50px;
+  line-height:1.5;
+  font-weight:800;
 }
 
 .texto-destacado h2 span{
-  font-weight:900;
+  font-weight:800;
 }
 
 .texto-destacado p{
