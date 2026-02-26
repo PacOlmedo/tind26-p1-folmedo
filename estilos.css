@@ -1,0 +1,289 @@
+:root{
+  --morado-oscuro:#2b0a74;
+  --morado:#4a159e;
+  --magenta:#d61b5b;
+  --magenta-oscuro:#b8154d;
+  --amarillo:#f1b23e;
+  --gris-fondo:#f5f5f7;
+  --texto:#111;
+  --blanco:#fff;
+}
+
+*{ box-sizing:border-box; }
+
+body{
+  margin:0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  color:var(--texto);
+  background:var(--blanco);
+}
+
+.contenedor{
+  width:min(1100px, 92%);
+  margin:0 auto;
+}
+
+/* Accesibilidad */
+.sr-only{
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  white-space:nowrap;
+  border:0;
+}
+
+/* HEADER */
+.encabezado-sitio{
+  background:var(--morado-oscuro);
+  color:var(--blanco);
+}
+
+.encabezado-contenido{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  padding:14px 0;
+}
+
+.logo-sitio h1{
+  margin:0;
+  font-size:20px;
+  font-weight:800;
+  letter-spacing:.3px;
+}
+
+.navegacion-principal ul{
+  margin:0;
+  padding:0;
+  list-style:none;
+  display:flex;
+  gap:18px;
+}
+
+.navegacion-principal a{
+  color:var(--blanco);
+  text-decoration:none;
+  font-size:14px;
+  opacity:.95;
+}
+
+.navegacion-principal a:hover{
+  opacity:1;
+  text-decoration:underline;
+}
+
+.formulario-busqueda{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.formulario-busqueda input{
+  width:220px;
+  max-width:35vw;
+  height:30px;
+  border-radius:4px;
+  border:1px solid rgba(255,255,255,.35);
+  padding:0 10px;
+  outline:none;
+}
+
+.formulario-busqueda button{
+  height:30px;
+  width:34px;
+  border:none;
+  border-radius:4px;
+  background:transparent;
+  color:var(--amarillo);
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+}
+
+.formulario-busqueda button:hover{
+  filter:brightness(1.05);
+}
+
+/* HERO */
+.seccion-destacada{
+  padding:42px 0 26px;
+  display:grid;
+  grid-template-columns: 1.1fr .9fr;
+  gap:28px;
+  align-items:start;
+}
+
+.texto-destacado h2{
+  margin:0 0 10px;
+  font-size:44px;
+  line-height:1.05;
+  font-weight:900;
+}
+
+.texto-destacado h2 span{
+  font-weight:900;
+}
+
+.texto-destacado p{
+  margin:0 0 18px;
+  max-width:520px;
+  color:#444;
+  line-height:1.45;
+}
+
+.acciones-destacadas{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.btn{
+  display:inline-block;
+  padding:10px 14px;
+  border-radius:6px;
+  text-decoration:none;
+  font-weight:700;
+  font-size:13px;
+  border:1px solid transparent;
+}
+
+.btn-primario,
+.btn-secundario{
+  background:var(--amarillo);
+  color:#111;
+}
+
+.btn-primario:hover,
+.btn-secundario:hover{
+  filter:brightness(.98);
+}
+
+/* CARD FORM */
+.formulario-cita{
+  background:var(--magenta);
+  color:var(--blanco);
+  border-radius:2px;
+  padding:18px;
+}
+
+.formulario-cita h3{
+  margin:0 0 12px;
+  font-size:16px;
+  font-weight:800;
+  text-align:center;
+}
+
+.form-cita{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.fila-formulario{
+  display:flex;
+  gap:10px;
+}
+
+.formulario-cita input,
+.formulario-cita textarea{
+  width:100%;
+  border:none;
+  border-radius:2px;
+  padding:10px;
+  outline:none;
+  font-size:13px;
+}
+
+.formulario-cita textarea{
+  resize:vertical;
+  min-height:84px;
+}
+
+.btn-enviar{
+  background:var(--amarillo);
+  color:#111;
+  border:none;
+  cursor:pointer;
+  padding:10px 14px;
+  border-radius:6px;
+}
+
+.btn-enviar:hover{
+  filter:brightness(.98);
+}
+
+/* SERVICIOS */
+.seccion-servicios{
+  padding:26px 0 46px;
+  display:grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap:18px;
+}
+
+.servicio-item{
+  background:var(--gris-fondo);
+  border-radius:8px;
+  padding:18px 14px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  text-align:center;
+}
+
+.iconos{
+  width:34px;
+  height:34px;
+  color:var(--morado-oscuro);
+}
+
+.servicio-item p{
+  margin:0;
+  font-weight:700;
+  font-size:13px;
+  color:#222;
+}
+
+/* FOOTER */
+.pie-sitio{
+  background:linear-gradient(90deg, var(--morado), var(--morado-oscuro));
+  color:var(--blanco);
+  padding:16px 0;
+  text-align:center;
+}
+
+.pie-sitio p{
+  margin:0;
+  font-size:13px;
+  opacity:.95;
+}
+
+/* RESPONSIVE */
+@media (max-width: 900px){
+  .seccion-destacada{
+    grid-template-columns: 1fr;
+  }
+  .formulario-busqueda input{
+    width:160px;
+  }
+  .seccion-servicios{
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px){
+  .fila-formulario{
+    flex-direction:column;
+  }
+  .seccion-servicios{
+    grid-template-columns: 1fr;
+  }
+  .texto-destacado h2{
+    font-size:36px;
+  }
+}
