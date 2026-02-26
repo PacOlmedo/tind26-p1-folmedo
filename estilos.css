@@ -1,10 +1,10 @@
 :root{
-  --morado-oscuro:#2b0a74;
-  --morado:#4a159e;
-  --magenta:#d61b5b;
-  --magenta-oscuro:#b8154d;
-  --amarillo:#f1b23e;
-  --gris-fondo:#f5f5f7;
+  --morado-oscuro:#2b0777;
+  --morado:#2b0777;
+  --magenta:#e5155e;
+  --magenta-oscuro:#c6084b;
+  --amarillo:#fab431;
+  --gris-fondo:#696971;
   --texto:#111;
   --blanco:#fff;
 }
@@ -26,8 +26,8 @@ body{
 /* Accesibilidad */
 .sr-only{
   position:absolute;
-  width:1px;
-  height:1px;
+  width:2px;
+  height:2px;
   padding:0;
   margin:-1px;
   overflow:hidden;
@@ -46,15 +46,15 @@ body{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:18px;
-  padding:14px 0;
+  gap:20px;
+  padding:16px 0;
 }
 
 .logo-sitio h1{
   margin:0;
-  font-size:20px;
-  font-weight:800;
-  letter-spacing:.3px;
+  font-size:24px;
+  font-weight:900;
+  letter-spacing:1px;
 }
 
 .navegacion-principal ul{
@@ -62,7 +62,7 @@ body{
   padding:0;
   list-style:none;
   display:flex;
-  gap:18px;
+  gap:20px;
 }
 
 .navegacion-principal a{
