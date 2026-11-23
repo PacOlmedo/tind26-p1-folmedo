@@ -1,0 +1,247 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Alertas de exámenes - coordinación publica fechas, alumnos reciben push.
+  100% serverless y de pago por uso (sin servidores encendidos).
+
+Parameters:
+  Offsets:
+    Type: String
+    Default: 3d,1d,2h
+    Description: Recordatorios antes de cada examen (d=días, h=horas, m=minutos)
+  ZonaHoraria:
+    Type: String
+    Default: America/Mexico_City
+  ExpoAccessToken:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Opcional. Solo si activas "enhanced push security" en Expo.
+  RetencionLogsDias:
+    Type: Number
+    Default: 14
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]       # Graviton: ~20% más barato que x86
+    MemorySize: 256
+    Timeout: 30
+    CodeUri: src/
+    Environment:
+      Variables:
+        TABLA: !Ref Tabla
+        OFFSETS: !Ref Offsets
+        ZONA_HORARIA: !Ref ZonaHoraria
+        EXPO_ACCESS_TOKEN: !Ref ExpoAccessToken
+
+Resources:
+  # ---------------- Datos ----------------
+  Tabla:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST    # sin capacidad reservada: pagas solo lo que lees/escribes
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+        - { AttributeName: GSI1PK, AttributeType: S }
+        - { AttributeName: GSI1SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - { AttributeName: GSI1PK, KeyType: HASH }
+            - { AttributeName: GSI1SK, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: false  # actívalo si quieres respaldos continuos (tiene costo)
+
+  # ---------------- Login de la coordinación ----------------
+  UsuariosCoordinacion:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub ${AWS::StackName}-coordinacion
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true   # nadie puede registrarse solo
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 10
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireUppercase: false
+          RequireSymbols: false
+
+  ClientePanel:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UsuariosCoordinacion
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      IdTokenValidity: 8
+      AccessTokenValidity: 8
+      TokenValidityUnits: { IdToken: hours, AccessToken: hours }
+
+  # ---------------- API (HTTP API: ~70% más barato que REST API) ----------------
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowHeaders: [content-type, authorization]
+        AllowMethods: [GET, PUT, DELETE, OPTIONS]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+      Auth:
+        Authorizers:
+          Coordinacion:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UsuariosCoordinacion}
+              audience: [!Ref ClientePanel]
+
+  ApiAlumnoFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api-alumno.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Tabla }
+      Events:
+        Materias:     { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: /materias } }
+        Registro:     { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: PUT, Path: '/alumnos/{deviceId}' } }
+        Perfil:       { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: '/alumnos/{deviceId}' } }
+        Examenes:     { Type: HttpApi, Properties: { ApiId: !Ref Api, Method: GET, Path: '/alumnos/{deviceId}/examenes' } }
+
+  ApiAdminFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api-admin.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Tabla }
+      Events:
+        ListarMaterias:  { Type: HttpApi, Properties: { ApiId: !Ref Api, Auth: { Authorizer: Coordinacion }, Method: GET, Path: /admin/materias } }
+        GuardarMaterias: { Type: HttpApi, Properties: { ApiId: !Ref Api, Auth: { Authorizer: Coordinacion }, Method: PUT, Path: /admin/materias } }
+        BorrarMateria:   { Type: HttpApi, Properties: { ApiId: !Ref Api, Auth: { Authorizer: Coordinacion }, Method: DELETE, Path: '/admin/materias/{id}' } }
+        ListarExamenes:  { Type: HttpApi, Properties: { ApiId: !Ref Api, Auth: { Authorizer: Coordinacion }, Method: GET, Path: /admin/examenes } }
+        GuardarExamenes: { Type: HttpApi, Properties: { ApiId: !Ref Api, Auth: { Authorizer: Coordinacion }, Method: PUT, Path: /admin/examenes } }
+        BorrarExamen:    { Type: HttpApi, Properties: { ApiId: !Ref Api, Auth: { Authorizer: Coordinacion }, Method: DELETE, Path: '/admin/examenes/{materiaId}/{examenId}' } }
+
+  # Alerta inmediata cuando se publica/cambia/borra un examen.
+  NotificarCambioFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: notificar-cambio.handler
+      Timeout: 120
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Tabla }
+      Events:
+        Stream:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt Tabla.StreamArn
+            StartingPosition: LATEST
+            BatchSize: 100
+            MaximumBatchingWindowInSeconds: 10   # agrupa una carga de CSV en pocas invocaciones
+            MaximumRetryAttempts: 2
+            FilterCriteria:                      # solo se invoca para registros de exámenes
+              Filters:
+                - Pattern: '{"dynamodb":{"Keys":{"SK":{"S":[{"prefix":"EXAMEN#"}]}}}}'
+
+  # Recordatorios 3d / 1d / 2h antes.
+  RecordatoriosFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: recordatorios.handler
+      Timeout: 120
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Tabla }
+      Events:
+        Cada5Min:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(5 minutes)
+            RetryPolicy: { MaximumRetryAttempts: 0 }   # el siguiente barrido recupera lo pendiente
+
+  # Retención de logs acotada para que CloudWatch no crezca indefinidamente.
+  LogsAlumno:       { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${ApiAlumnoFn}', RetentionInDays: !Ref RetencionLogsDias } }
+  LogsAdmin:        { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${ApiAdminFn}', RetentionInDays: !Ref RetencionLogsDias } }
+  LogsNotificar:    { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${NotificarCambioFn}', RetentionInDays: !Ref RetencionLogsDias } }
+  LogsRecordatorio: { Type: AWS::Logs::LogGroup, Properties: { LogGroupName: !Sub '/aws/lambda/${RecordatoriosFn}', RetentionInDays: !Ref RetencionLogsDias } }
+
+  # ---------------- Panel web de la coordinación (S3 privado + CloudFront) ----------------
+  BucketPanel:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  OacPanel:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ${AWS::StackName}-oac
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  CdnPanel:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        PriceClass: PriceClass_100          # la clase más barata (incluye Norteamérica)
+        HttpVersion: http2and3
+        Origins:
+          - Id: s3
+            DomainName: !GetAtt BucketPanel.RegionalDomainName
+            OriginAccessControlId: !GetAtt OacPanel.Id
+            S3OriginConfig: { OriginAccessIdentity: '' }
+        DefaultCacheBehavior:
+          TargetOriginId: s3
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6   # Managed-CachingOptimized
+          Compress: true
+
+  PoliticaBucketPanel:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref BucketPanel
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub ${BucketPanel.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${CdnPanel}
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com
+  PanelUrl:
+    Value: !Sub https://${CdnPanel.DomainName}
+  BucketPanel:
+    Value: !Ref BucketPanel
+  DistribucionId:
+    Value: !Ref CdnPanel
+  UserPoolId:
+    Value: !Ref UsuariosCoordinacion
+  ClientId:
+    Value: !Ref ClientePanel
+  Region:
+    Value: !Ref AWS::Region

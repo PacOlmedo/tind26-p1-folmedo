@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Mis Exámenes",
+    "slug": "mis-examenes",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "mx.edu.tuuniversidad.misexamenes",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "mx.edu.tuuniversidad.misexamenes"
+    },
+    "plugins": [
+      ["expo-notifications", { "defaultChannel": "examenes" }]
+    ],
+    "extra": {
+      "eas": { "projectId": "PEGA-AQUI-EL-ID-QUE-DA-eas-init" }
+    }
+  }
+}

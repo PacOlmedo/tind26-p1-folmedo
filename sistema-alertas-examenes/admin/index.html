@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calendario de exámenes · Coordinación</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header class="barra">
+    <h1>Calendario de exámenes</h1>
+    <button id="btn-salir" class="btn secundario" hidden>Cerrar sesión</button>
+  </header>
+
+  <!-- Login -->
+  <main id="vista-login" class="tarjeta angosta">
+    <h2>Acceso coordinación</h2>
+    <form id="form-login">
+      <label>Correo <input name="usuario" type="email" required autocomplete="username"></label>
+      <label>Contraseña <input name="clave" type="password" required autocomplete="current-password"></label>
+      <label id="campo-nueva" hidden>Nueva contraseña (primer acceso)
+        <input name="nueva" type="password" minlength="10" autocomplete="new-password">
+      </label>
+      <button class="btn" type="submit">Entrar</button>
+      <p class="error" id="error-login"></p>
+    </form>
+  </main>
+
+  <!-- Panel -->
+  <main id="vista-panel" hidden>
+    <nav class="pestanas">
+      <button data-tab="examenes" class="activa">Exámenes</button>
+      <button data-tab="materias">Materias</button>
+    </nav>
+
+    <section id="tab-examenes" class="tarjeta">
+      <h2>Publicar fecha de examen</h2>
+      <form id="form-examen" class="fila">
+        <label>Materia <select name="materiaId" required></select></label>
+        <label>Examen <input name="titulo" list="titulos" placeholder="Parcial 1" required></label>
+        <datalist id="titulos">
+          <option>Parcial 1</option><option>Parcial 2</option><option>Parcial 3</option>
+          <option>Final</option><option>Extraordinario</option>
+        </datalist>
+        <label>Fecha <input name="fecha" type="date" required></label>
+        <label>Hora <input name="hora" type="time" required></label>
+        <label>Aula <input name="aula" placeholder="B-204"></label>
+        <button class="btn" type="submit">Publicar</button>
+      </form>
+
+      <details class="csv">
+        <summary>Carga masiva desde CSV / Excel</summary>
+        <p>Columnas: <code>materia,examen,fecha,hora,aula</code> — ejemplo:
+          <code>MAT101-A,Parcial 1,2027-02-20,09:00,B-204</code>. Volver a subir el mismo archivo
+          solo notifica las filas que cambiaron.</p>
+        <input type="file" id="csv-examenes" accept=".csv,text/csv">
+      </details>
+      <p class="aviso" id="msg-examenes"></p>
+
+      <h2>Exámenes publicados</h2>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Fecha</th><th>Materia</th><th>Examen</th><th>Aula</th><th></th></tr></thead>
+          <tbody id="lista-examenes"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-materias" class="tarjeta" hidden>
+      <h2>Materias del semestre</h2>
+      <form id="form-materia" class="fila">
+        <label>Clave <input name="id" placeholder="MAT101-A" required></label>
+        <label>Nombre <input name="nombre" placeholder="Cálculo I" required></label>
+        <label>Grupo <input name="grupo" placeholder="A"></label>
+        <label>Profesor <input name="profesor"></label>
+        <button class="btn" type="submit">Guardar</button>
+      </form>
+      <details class="csv">
+        <summary>Carga masiva desde CSV / Excel</summary>
+        <p>Columnas: <code>clave,nombre,grupo,profesor</code></p>
+        <input type="file" id="csv-materias" accept=".csv,text/csv">
+      </details>
+      <p class="aviso" id="msg-materias"></p>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Clave</th><th>Nombre</th><th>Grupo</th><th>Profesor</th><th>Alumnos</th><th></th></tr></thead>
+          <tbody id="lista-materias"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
